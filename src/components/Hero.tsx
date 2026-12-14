@@ -11,7 +11,6 @@ import {
   Store,
   Trees,
 } from "lucide-react";
-import { motion } from "motion/react";
 import { images } from "../data";
 import { GlassButton } from "./GlassButton";
 import { QuickLeadForm } from "./QuickLeadForm";
@@ -33,12 +32,7 @@ export function Hero({ onLead }: { onLead: () => void }) {
   return (
     <section className="hero section" id="top">
       <div className="container hero-grid">
-        <motion.div
-          className="hero-copy"
-          initial={{ opacity: 0, y: 28 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <div className="hero-copy">
           <div className="hero-region">
             <MapPinned size={21} strokeWidth={1.7} aria-hidden="true" />
             <span>
@@ -85,14 +79,9 @@ export function Hero({ onLead }: { onLead: () => void }) {
               );
             })}
           </ul>
-        </motion.div>
+        </div>
 
-        <motion.div
-          className="hero-visual"
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.9, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <div className="hero-visual">
           <SiteImage
             src={images.hero} loading="eager" fetchPriority="high"
             alt="Светлая веранда, защищённая прозрачными мягкими окнами"
@@ -104,7 +93,7 @@ export function Hero({ onLead }: { onLead: () => void }) {
               description="Оставьте заявку — свяжемся и уточним детали."
             />
           </div>
-        </motion.div>
+        </div>
       </div>
       <div className="container object-types" aria-label="Типы объектов">
         {objectTypes.map((type) => {

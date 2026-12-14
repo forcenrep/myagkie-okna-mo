@@ -1,0 +1,23 @@
+[Unit]
+Description=Мягкие окна МО
+After=network.target
+
+[Service]
+Type=simple
+User=soft-windows
+Group=soft-windows
+WorkingDirectory=/opt/soft-windows
+EnvironmentFile=/etc/soft-windows/server.env
+ExecStart=/usr/bin/node --import tsx server/index.ts
+Restart=on-failure
+RestartSec=3
+UMask=0077
+StateDirectory=soft-windows
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

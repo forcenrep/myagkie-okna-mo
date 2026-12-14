@@ -1,0 +1,9 @@
+xn----7sbiiolclhhjf4s.xn--p1ai {
+	encode zstd gzip
+
+	# Optional: restrict /admin and /api/admin/* to a confirmed IP or VPN.
+	request_body {
+		max_size 5MB
+	}
+	reverse_proxy 127.0.0.1:3000
+}

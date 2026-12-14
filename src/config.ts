@@ -7,6 +7,7 @@ export const siteConfig = {
   hosterLegalName: import.meta.env.VITE_HOSTER_LEGAL_NAME || "Не определён",
   hosterAddress: import.meta.env.VITE_HOSTER_ADDRESS || "Не определён",
   databaseLocation: import.meta.env.VITE_DATABASE_LOCATION || "Не подтверждено",
+  fullTelegramLeads: import.meta.env.VITE_TELEGRAM_FULL_LEADS_ENABLED === "true",
   operator: "ИП Струков Павел Александрович",
   inn: "504813988660",
   ogrnip: "326508100587469",

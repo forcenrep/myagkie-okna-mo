@@ -1,10 +1,10 @@
 export const images = {
   hero:
-    "https://optim.tildacdn.pub/tild3837-3134-4766-b131-353637646435/-/format/webp/nano-banana_20260516.jpg.webp",
+    "/images/landing/hero.webp",
   lifestyle:
-    "https://static.tildacdn.pub/tild3364-6166-4439-a336-393564613130/nano-banana_20260516.jpg",
+    "/images/landing/veranda.webp",
   installation:
-    "https://static.tildacdn.pub/tild3736-3730-4665-a232-653539646133/nano-banana_20260516.jpg",
+    "/images/landing/installation.webp",
   projects: [
     {
       id: "terrace-graphite",
@@ -14,25 +14,25 @@ export const images = {
     },
     {
       id: "winter-veranda",
-      src: "https://static.tildacdn.pub/tild6331-3534-4234-a237-316264373138/IMG_20260516_153616.png",
+      src: "/images/landing/winter-veranda.webp",
       title: "Веранда для русской зимы",
       meta: "Защита от снега и косого дождя",
     },
     {
       id: "log-house",
-      src: "https://static.tildacdn.pub/tild6636-3934-4830-b232-656466323837/nano-banana_20260516.jpg",
+      src: "/images/landing/log-house.webp",
       title: "Остекление дома из бруса",
       meta: "Коричневая окантовка в цвет фасада",
     },
     {
       id: "brick-terrace",
-      src: "https://static.tildacdn.pub/tild6563-6636-4432-a438-663462313034/IMG_20260516_153620.png",
+      src: "/images/landing/brick-terrace.webp",
       title: "Светлая кирпичная терраса",
       meta: "Прозрачный ПВХ и поворотные скобы",
     },
     {
       id: "garden-gazebo",
-      src: "https://static.tildacdn.pub/tild3838-6263-4439-b665-323232666464/1778934342bc39.png",
+      src: "/images/landing/garden-gazebo.webp",
       title: "Садовая беседка",
       meta: "Защита от дождя со всех сторон",
     },
