@@ -45,7 +45,7 @@ app.use(helmet({
       styleSrc: ["'self'", "'unsafe-inline'"],
       scriptSrc: ["'self'", "https://mc.yandex.ru"],
       connectSrc: ["'self'", "https://mc.yandex.ru"],
-      imgSrc: ["'self'", "data:", "https://mc.yandex.ru"],
+      imgSrc: ["'self'", "data:", "blob:", "https://mc.yandex.ru"],
       upgradeInsecureRequests: production ? [] : null,
     },
   },

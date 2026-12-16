@@ -93,7 +93,7 @@ textarea {
 .cookie-links, .cookie-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .cookie-links { margin-bottom: 14px; font-size: 12px; text-decoration: underline; }
 .cookie-actions button { flex: 1; min-height: 44px; padding: 0 16px; border: 1px solid var(--forest); border-radius: 999px; color: #fff; background: var(--forest); cursor: pointer; }
-.cookie-actions button:last-child { color: var(--forest); background: transparent; }
+.cookie-actions button:last-child { flex: 0 1 auto; color: var(--forest); background: transparent; }
 .consent-field { display: grid !important; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; }
 .consent-field input { width: 20px; height: 20px; margin: 2px 0 0; }
 .consent-field span { font-size: 12px; line-height: 1.5; }
