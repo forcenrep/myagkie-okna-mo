@@ -53,7 +53,7 @@ app.use(helmet({
 }));
 app.use(cookieParser());
 app.use("/api", (_req, res, next) => { res.set("Cache-Control", "private, no-store"); next(); });
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 5, parts: 7, fieldSize: 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024, files: 1, fields: 5, parts: 7, fieldSize: 1024 } });
 const sessions = new Map<string, number>(); const attempts = new Map<string, { count: number; reset: number }>();
 const sha = (v: string | Buffer) => crypto.createHash("sha256").update(v).digest("hex"); const now = () => new Date().toISOString(); const days = (n: number) => new Date(Date.now() + n * 864e5).toISOString();
 const origins = (process.env.ALLOWED_ORIGINS || "http://localhost:5173,http://localhost:4173,http://localhost:3000").split(",").map(value => value.trim());

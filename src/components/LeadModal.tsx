@@ -1,6 +1,6 @@
-import { ArrowRight, Camera, Check, X } from "lucide-react";
+import { ArrowRight, Camera, Check, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { siteConfig } from "../config";
 import { formatPhone, submitLead } from "../lib/leads";
 
@@ -9,8 +9,11 @@ export function LeadModal({ open, onClose }: { open: boolean; onClose: () => voi
   const [phone, setPhone] = useState("");
   const [consent, setConsent] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState("");
   const [sending, setSending] = useState(false);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && onClose();
@@ -20,12 +23,13 @@ export function LeadModal({ open, onClose }: { open: boolean; onClose: () => voi
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [open, onClose]);
-  const close = () => { setSent(false); setPhone(""); setConsent(false); setFile(null); setStatus(""); onClose(); };
+  const clearPhoto = () => { setFile(null); setPreview(""); if (fileInput.current) fileInput.current.value = ""; };
+  const close = () => { setSent(false); setPhone(""); setConsent(false); clearPhoto(); setStatus(""); onClose(); };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setStatus("");
     if (!siteConfig.collectionEnabled) { setStatus("Онлайн-заявки пока недоступны. Свяжитесь с нами по телефону."); return; }
     if (!consent) { setStatus("Для отправки отметьте согласие на обработку данных."); return; }
-    if (file && file.size > 4 * 1024 * 1024) { setStatus("Фото должно весить не более 4 МБ."); return; }
+    if (file && file.size > 20 * 1024 * 1024) { setStatus("Фото должно весить не более 20 МБ."); return; }
     const form = event.currentTarget; const data = new FormData(form);
     if (file) data.set("photo", file);
     setSending(true);
@@ -44,7 +48,15 @@ export function LeadModal({ open, onClose }: { open: boolean; onClose: () => voi
           {!siteConfig.collectionEnabled && <div className="collection-notice">Онлайн-заявки пока недоступны. Свяжитесь с нами по телефону: <a href="tel:+79267254858" target="_blank" rel="noreferrer">+7 (926) 725-48-58</a>.</div>}
           <label><span>Как к вам обращаться</span><input name="name" placeholder="Алексей" autoFocus /></label>
           <label><span>Номер телефона</span><input required name="phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(formatPhone(event.target.value))} placeholder="+7 (___) ___-__-__" /></label>
-          <label className="file-field"><Camera size={21} /><span><strong>{file ? file.name : "Добавить фото веранды"}</strong><small>Прикрепляйте только фото объекта без людей, документов и других лишних персональных данных. JPG, PNG или WebP, до 4 МБ.</small></span><span className="file-button">Выбрать фото</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" onChange={e => setFile(e.target.files?.[0] || null)} /></label>
+          <div className="photo-upload">
+            {file && preview ? (
+              <div className="photo-preview">
+                <img src={preview} alt="Прикреплённое фото объекта" />
+                <div><strong><Check size={17} aria-hidden="true" /> Фото добавлено</strong><button type="button" onClick={clearPhoto}><Trash2 size={16} aria-hidden="true" /> Удалить фото</button></div>
+              </div>
+            ) : null}
+            <label className="file-field"><Camera size={21} /><span><strong>{file ? "Выбрать другое фото" : "Добавить фото веранды"}</strong><small>Фото объекта без людей и документов. JPG, PNG или WebP, до 20 МБ.</small></span><span className="file-button">Выбрать фото</span><input ref={fileInput} type="file" name="photo" accept="image/jpeg,image/png,image/webp" onChange={e => { const selected = e.target.files?.[0]; if (!selected) return; setFile(selected); setPreview(URL.createObjectURL(selected)); setStatus(""); }} /></label>
+          </div>
           <label className="consent-field"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>Даю <a href="/consent" target="_blank">согласие на обработку персональных данных</a> для рассмотрения заявки и обратной связи. Отдельно доступна <a href="/privacy" target="_blank">Политика обработки персональных данных</a>.</span></label>
           <p className="privacy-note">Заявка предназначена для консультации и предварительного расчёта. Условия изготовления и монтажа согласовываются отдельно.</p>
           {status && <p className="form-status" role="alert">{status}</p>}
