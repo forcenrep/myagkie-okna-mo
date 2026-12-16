@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { ArrowDownLeft, ArrowUpRight, Check, ChevronRight, Clock3, Image, Inbox, LogOut, Phone, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 
 type Lead = {
   id: string;
@@ -28,6 +29,7 @@ export function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState<"all" | "new" | "closed">("all");
 
   useEffect(() => {
     const request = new AbortController();
@@ -80,47 +82,56 @@ export function AdminPage() {
     setLeads(null);
   });
 
+  const newCount = leads?.filter(lead => lead.status !== "closed").length ?? 0;
+  const closedCount = (leads?.length ?? 0) - newCount;
+  const visibleLeads = leads?.filter(lead => filter === "all" || (filter === "closed" ? lead.status === "closed" : lead.status !== "closed"));
+
   return (
     <main className="admin-page">
-      <section className="admin-card" aria-busy={loading || busy}>
-        <h1>{leads ? "Заявки" : "Панель заявок"}</h1>
-        {error && <p className="form-status" role="alert">{error}</p>}
-        {loading ? <p role="status">Загружаем панель…</p> : !leads ? (
-          <form className="admin-form" onSubmit={login}>
-            <label>Логин<input name="username" autoComplete="username" required /></label>
-            <label>Пароль<input name="password" type="password" autoComplete="current-password" required /></label>
-            <button className="button" disabled={busy}>Войти</button>
-          </form>
+      <div className="admin-shell" aria-busy={loading || busy}>
+        <header className="admin-topbar">
+          <a className="admin-brand" href="/"><span className="admin-brand-mark"><ArrowDownLeft size={20} /></span><span>МЯГКИЕ ОКНА<small>МОСКОВСКАЯ ОБЛАСТЬ</small></span></a>
+          {leads && <button className="admin-logout" type="button" disabled={busy} onClick={logout}><LogOut size={17} /> <span>Выйти</span></button>}
+        </header>
+        {loading ? <div className="admin-loading" role="status">Загружаем панель…</div> : !leads ? (
+          <section className="admin-login-card">
+            <div className="admin-login-icon"><ShieldCheck size={26} /></div>
+            <p className="admin-eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</p>
+            <h1>С возвращением</h1>
+            <p className="admin-login-copy">Войдите, чтобы посмотреть заявки с сайта.</p>
+            {error && <p className="form-status" role="alert">{error}</p>}
+            <form className="admin-form" onSubmit={login}>
+              <label>Логин<input name="username" autoComplete="username" placeholder="Введите логин" required /></label>
+              <label>Пароль<input name="password" type="password" autoComplete="current-password" placeholder="Введите пароль" required /></label>
+              <button className="admin-primary" disabled={busy}>Войти в панель <ArrowUpRight size={18} /></button>
+            </form>
+          </section>
         ) : (
-          <>
-            <div className="admin-actions">
-              <button type="button" disabled={busy} onClick={() => run(async () => setLeads(await fetchLeads()))}>Обновить список</button>
-              <button type="button" disabled={busy} onClick={logout}>Выйти</button>
+          <section className="admin-dashboard">
+            <div className="admin-heading"><div><p className="admin-eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</p><h1>Заявки<span>.</span></h1><p>Все обращения с сайта в одном месте</p></div><button className="admin-refresh" type="button" disabled={busy} onClick={() => run(async () => setLeads(await fetchLeads()))}><RefreshCw size={17} /> Обновить</button></div>
+            {error && <p className="form-status" role="alert">{error}</p>}
+            <div className="admin-stats" aria-label="Статистика заявок">
+              <div><span>Всего заявок</span><strong>{leads.length.toString().padStart(2, "0")}</strong><Inbox size={19} /></div>
+              <div><span>Новые</span><strong>{newCount.toString().padStart(2, "0")}</strong><ArrowUpRight size={19} /></div>
+              <div><span>Закрытые</span><strong>{closedCount.toString().padStart(2, "0")}</strong><Check size={19} /></div>
             </div>
+            <div className="admin-list-heading"><div><h2>Список заявок</h2><p>Нажмите на номер, чтобы позвонить</p></div><div className="admin-filters" aria-label="Фильтр заявок">{([["all", "Все"], ["new", "Новые"], ["closed", "Закрытые"]] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? "active" : ""} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div></div>
             <div className="admin-list">
-              {leads.length === 0 && <p>Заявок нет.</p>}
-              {leads.map(lead => (
+              {visibleLeads?.length === 0 && <div className="admin-empty"><Inbox size={28} /><strong>Здесь пока пусто</strong><span>{leads.length ? "В этой категории нет заявок." : "Новые заявки появятся здесь."}</span></div>}
+              {visibleLeads?.map(lead => (
                 <article className="admin-lead" key={lead.id}>
-                  <strong>{lead.name || "Имя не указано"}</strong>
-                  <p>
-                    <a href={`tel:${lead.phone}`}>{lead.phone}</a>{" · "}
-                    {new Date(lead.created_at).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })}{" МСК · "}
-                    {lead.status === "closed" ? "Закрыта" : "Новая"}
-                    {lead.telegram_status && ` · Telegram: ${telegramLabels[lead.telegram_status] || lead.telegram_status}`}
-                  </p>
-                  <div className="admin-actions">
-                    {lead.photo_name && <a href={`/api/admin/leads/${encodeURIComponent(lead.id)}/photo`} target="_blank" rel="noreferrer">Открыть фото</a>}
-                    <button disabled={busy || lead.status === "closed"} onClick={() => action(lead.id, "close")}>Закрыть и запланировать удаление</button>
-                    <button disabled={busy} onClick={() => {
-                      if (window.confirm("Удалить заявку и фото с сайта?")) void action(lead.id, "delete");
-                    }}>Удалить сейчас</button>
-                  </div>
+                  <div className="admin-lead-main"><div className="admin-lead-avatar">{(lead.name?.trim()?.[0] || "З").toUpperCase()}</div><div className="admin-lead-person"><div className="admin-lead-title"><strong>{lead.name || "Имя не указано"}</strong><span className={`admin-status ${lead.status === "closed" ? "is-closed" : ""}`}>{lead.status === "closed" ? "Закрыта" : "Новая"}</span></div><a className="admin-phone" href={`tel:${lead.phone}`}><Phone size={15} />{lead.phone}</a></div><div className="admin-date"><Clock3 size={15} />{new Date(lead.created_at).toLocaleString("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} МСК</div></div>
+                  <div className="admin-lead-footer"><div className="admin-telegram">{lead.telegram_status && <span className={`admin-tg-dot ${lead.telegram_status}`} />} {lead.telegram_status ? `Telegram: ${telegramLabels[lead.telegram_status] || lead.telegram_status}` : "Без уведомления Telegram"}</div><div className="admin-lead-actions">
+                    {lead.photo_name && <a href={`/api/admin/leads/${encodeURIComponent(lead.id)}/photo`} target="_blank" rel="noreferrer"><Image size={16} /> Фото <ChevronRight size={15} /></a>}
+                    {lead.status !== "closed" && <button disabled={busy} onClick={() => { if (window.confirm("Закрыть заявку? Она будет автоматически удалена не позднее чем через 30 дней.")) void action(lead.id, "close"); }}><Check size={16} /> Закрыть</button>}
+                    <button className="admin-delete" disabled={busy} onClick={() => { if (window.confirm("Удалить заявку и фото с сайта?")) void action(lead.id, "delete"); }}><Trash2 size={16} /> Удалить</button>
+                  </div></div>
                 </article>
               ))}
             </div>
-          </>
+          </section>
         )}
-      </section>
+      </div>
     </main>
   );
 }
