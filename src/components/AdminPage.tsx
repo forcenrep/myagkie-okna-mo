@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowDownLeft, ArrowUpRight, Check, ChevronRight, Clock3, Image, Inbox, LogOut, Phone, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Clock3, Image, Inbox, LogOut, Phone, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 
 type Lead = {
   id: string;
@@ -90,7 +90,7 @@ export function AdminPage() {
     <main className="admin-page">
       <div className="admin-shell" aria-busy={loading || busy}>
         <header className="admin-topbar">
-          <a className="admin-brand" href="/"><span className="admin-brand-mark"><ArrowDownLeft size={20} /></span><span>МЯГКИЕ ОКНА<small>МОСКОВСКАЯ ОБЛАСТЬ</small></span></a>
+          <a className="admin-brand" href="/"><span className="admin-brand-mark"><img src="/logo.png" alt="" /></span><span>МЯГКИЕ ОКНА<small>МОСКОВСКАЯ ОБЛАСТЬ</small></span></a>
           {leads && <button className="admin-logout" type="button" disabled={busy} onClick={logout}><LogOut size={17} /> <span>Выйти</span></button>}
         </header>
         {loading ? <div className="admin-loading" role="status">Загружаем панель…</div> : !leads ? (
