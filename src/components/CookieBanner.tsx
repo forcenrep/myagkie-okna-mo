@@ -20,5 +20,5 @@ export function CookieBanner() {
     window.dispatchEvent(new CustomEvent("analytics-choice", { detail: allowed }));
   };
   if (!open) return null;
-  return <aside className="cookie-banner" aria-label="Настройки cookie"><p>Сайт использует необходимые cookie. С вашего согласия мы также используем Яндекс Метрику для аналитики посещений и рекламы.</p><div className="cookie-links"><a href="/cookies">О cookie</a><a href="/analytics-consent">Согласие на аналитику</a><a href="/privacy">Политика</a></div><div className="cookie-actions"><button type="button" onClick={() => choose(true)}>🍪 Разрешить печеньки</button><button type="button" onClick={() => choose(false)}>Без аналитики</button></div></aside>;
+  return <aside className="cookie-banner" aria-label="Настройки cookie"><p>Сайт использует необходимые cookie. С вашего согласия мы также используем Яндекс Метрику для аналитики посещений и рекламы.</p><div className="cookie-links"><a href="/cookies">О cookie</a><a href="/analytics-consent">Согласие на аналитику</a><a href="/privacy">Политика</a></div><div className="cookie-actions"><button type="button" onClick={() => choose(true)}>Разрешить 🍪</button><button type="button" onClick={() => choose(false)}>Без аналитики</button></div></aside>;
 }
