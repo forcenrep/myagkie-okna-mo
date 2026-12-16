@@ -19,7 +19,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS leads (id TEXT PRIMARY KEY, idempotency_key 
 CREATE TABLE IF NOT EXISTS consent_proofs (lead_id TEXT PRIMARY KEY REFERENCES leads(id) ON DELETE CASCADE, server_time TEXT NOT NULL, version TEXT NOT NULL, text_hash TEXT NOT NULL, action TEXT NOT NULL, form_id TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS telegram_delivery (lead_id TEXT PRIMARY KEY REFERENCES leads(id) ON DELETE CASCADE, status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0, next_attempt TEXT NOT NULL, last_error TEXT, sent_at TEXT, message_id INTEGER);
 CREATE TABLE IF NOT EXISTS telegram_recipient_delivery (lead_id TEXT REFERENCES telegram_delivery(lead_id) ON DELETE CASCADE, chat_id TEXT NOT NULL, message_id INTEGER NOT NULL, PRIMARY KEY (lead_id, chat_id));
-CREATE TABLE IF NOT EXISTS access_log (id INTEGER PRIMARY KEY, at TEXT NOT NULL, action TEXT NOT NULL, lead_id TEXT);`);
+CREATE TABLE IF NOT EXISTS access_log (id INTEGER PRIMARY KEY, at TEXT NOT NULL, action TEXT NOT NULL, lead_id TEXT);
+CREATE TABLE IF NOT EXISTS admin_sessions (token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL);`);
 const deliveryColumns = db.pragma("table_info(telegram_delivery)") as { name: string }[];
 if (!deliveryColumns.some(column => column.name === "mode")) {
   db.exec("ALTER TABLE telegram_delivery ADD COLUMN mode TEXT NOT NULL DEFAULT 'full'");
@@ -54,11 +55,12 @@ app.use(helmet({
 app.use(cookieParser());
 app.use("/api", (_req, res, next) => { res.set("Cache-Control", "private, no-store"); next(); });
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024, files: 1, fields: 5, parts: 7, fieldSize: 1024 } });
-const sessions = new Map<string, number>(); const attempts = new Map<string, { count: number; reset: number }>();
+const attempts = new Map<string, { count: number; reset: number }>();
 const sha = (v: string | Buffer) => crypto.createHash("sha256").update(v).digest("hex"); const now = () => new Date().toISOString(); const days = (n: number) => new Date(Date.now() + n * 864e5).toISOString();
+const sessionHash = (token: string) => sha(JSON.stringify([token, process.env.ADMIN_USERNAME, process.env.ADMIN_PASSWORD_HASH]));
 const origins = (process.env.ALLOWED_ORIGINS || "http://localhost:5173,http://localhost:4173,http://localhost:3000").split(",").map(value => value.trim());
 const originGuard: express.RequestHandler = (req, res, next) => { const origin = req.get("origin"); if (origin && !origins.includes(origin)) return res.status(403).json({ error: "Недопустимый источник запроса" }); next(); };
-const auth: express.RequestHandler = (req, res, next) => { const token = req.cookies.admin_session; const expiry = typeof token === "string" && sessions.get(sha(token)); if (!expiry || expiry < Date.now()) return res.status(401).json({ error: "Требуется вход" }); next(); };
+const auth: express.RequestHandler = (req, res, next) => { const token = req.cookies.admin_session; const session = typeof token === "string" && db.prepare("SELECT expires_at FROM admin_sessions WHERE token_hash=?").get(sessionHash(token)) as { expires_at: number } | undefined; if (!session || session.expires_at <= Date.now()) return res.status(401).json({ error: "Требуется вход" }); next(); };
 const rate = (req: express.Request, key: string, max: number, windowMs: number) => { const id = `${key}:${req.ip}`; const current = attempts.get(id); const t = Date.now(); if (!current || current.reset < t) { attempts.set(id, { count: 1, reset: t + windowMs }); return true; } current.count++; return current.count <= max; };
 app.get("/api/health", (_req, res) => res.json({ ok: true, collectionEnabled: process.env.DATA_COLLECTION_ENABLED === "true" }));
 app.post("/api/leads", originGuard, (req, res, next) => {
@@ -126,6 +128,7 @@ async function deliverTelegramLead(id: string) {
   } finally { activeDeliveries.delete(id); }
 }
 const sessionCookie = { httpOnly: true, secure: production, sameSite: "strict" as const, path: "/api/admin" };
+const sessionLifetime = 90 * 24 * 3600_000;
 app.post("/api/admin/login", originGuard, (req, res, next) => {
   if (!rate(req, "login", 6, 15 * 60_000)) return res.status(429).json({ error: "Вход временно ограничен" });
   next();
@@ -136,13 +139,13 @@ app.post("/api/admin/login", originGuard, (req, res, next) => {
       typeof password !== "string" || Buffer.byteLength(password) > 72 || !(await bcrypt.compare(password, hash))) {
     return res.status(401).json({ error: "Неверные данные" });
   }
-  if (typeof req.cookies.admin_session === "string") sessions.delete(sha(req.cookies.admin_session));
+  if (typeof req.cookies.admin_session === "string") db.prepare("DELETE FROM admin_sessions WHERE token_hash=?").run(sessionHash(req.cookies.admin_session));
   const token = crypto.randomBytes(32).toString("base64url");
-  sessions.set(sha(token), Date.now() + 8 * 3600_000);
-  res.cookie("admin_session", token, { ...sessionCookie, maxAge: 8 * 3600_000 }).status(204).end();
+  db.prepare("INSERT INTO admin_sessions VALUES (?,?)").run(sessionHash(token), Date.now() + sessionLifetime);
+  res.cookie("admin_session", token, { ...sessionCookie, maxAge: sessionLifetime }).status(204).end();
 });
 app.post("/api/admin/logout", originGuard, auth, (req, res) => {
-  sessions.delete(sha(req.cookies.admin_session));
+  db.prepare("DELETE FROM admin_sessions WHERE token_hash=?").run(sessionHash(req.cookies.admin_session));
   res.clearCookie("admin_session", sessionCookie).status(204).end();
 });
 app.get("/api/admin/leads", auth, (_req, res) => res.json(db.prepare("SELECT l.id,l.name,l.phone,l.photo_name,l.created_at,l.status,t.status AS telegram_status FROM leads l LEFT JOIN telegram_delivery t ON t.lead_id=l.id ORDER BY l.created_at DESC").all()));
@@ -155,7 +158,7 @@ const retryTelegram = () => { const rows = db.prepare("SELECT lead_id FROM teleg
 setInterval(purge, 6 * 3600_000).unref(); setInterval(retryTelegram, 60_000).unref(); purge(); retryTelegram();
 setInterval(() => {
   const time = Date.now();
-  for (const [key, expires] of sessions) if (expires <= time) sessions.delete(key);
+  db.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?").run(time);
   for (const [key, entry] of attempts) if (entry.reset <= time) attempts.delete(key);
 }, 60_000).unref();
 app.use("/api", (_req, res) => res.status(404).json({ error: "Маршрут не найден" }));
